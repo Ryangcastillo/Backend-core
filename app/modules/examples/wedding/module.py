@@ -3,10 +3,10 @@ from __future__ import annotations
 import asyncio
 from typing import Iterable
 
-from app.core.events import Message, Channel
 from app.core.bus import EventBus
-from app.modules.base import BaseModule
+from app.core.events import Channel, Message
 from app.core.logging import get_logger
+from app.modules.base import BaseModule
 
 
 class GuestModule(BaseModule):
@@ -19,7 +19,10 @@ class GuestModule(BaseModule):
 
     async def handle(self, message: Message) -> None:
         guest_id = message.payload.get("guest_id")
-        self._logger.info("Processing new guest", extra={"guest_id": guest_id, "event": message.type})
+        self._logger.info(
+            "Processing new guest",
+            extra={"guest_id": guest_id, "event": message.type},
+        )
         await asyncio.sleep(0.1)
         processed_message = Message(
             type="guest.processed",

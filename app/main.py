@@ -2,16 +2,15 @@ from __future__ import annotations
 
 import asyncio
 import sys
-from typing import Optional
 
 from app.core import (
-    Settings,
-    setup_logging,
-    get_logger,
-    EventBus,
     Channel,
+    EventBus,
     Message,
+    Settings,
     discover_and_register_modules,
+    get_logger,
+    setup_logging,
 )
 
 

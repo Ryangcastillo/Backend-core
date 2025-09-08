@@ -6,8 +6,8 @@ import pkgutil
 from typing import List
 
 from app.core.bus import EventBus
-from app.modules.base import BaseModule
 from app.core.logging import get_logger
+from app.modules.base import BaseModule
 
 
 def discover_and_register_modules(bus: EventBus, package: str = "app.modules") -> List[BaseModule]:
@@ -28,7 +28,19 @@ def discover_and_register_modules(bus: EventBus, package: str = "app.modules") -
                         instance: BaseModule = cls(bus)
                         bus.subscribe(instance.handles(), instance.handle)
                         loaded_modules.append(instance)
-                        logger.info("Registered module", extra={"module_name": cls.__name__, "events": list(instance.handles())})
+                        logger.info(
+                            "Registered module",
+                            extra={
+                                "module_name": cls.__name__,
+                                "events": list(instance.handles()),
+                            },
+                        )
                     except Exception as exc:
-                        logger.error("Failed to instantiate module", extra={"module_name": cls.__name__, "error_message": str(exc)})
+                        logger.error(
+                            "Failed to instantiate module",
+                            extra={
+                                "module_name": cls.__name__,
+                                "error_message": str(exc),
+                            },
+                        )
     return loaded_modules

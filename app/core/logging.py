@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-import logging
 import json
+import logging
 from contextvars import ContextVar
 from typing import Optional
-
 
 # Context variable to store the current correlation ID.
 _correlation_id: ContextVar[Optional[str]] = ContextVar("correlation_id", default=None)

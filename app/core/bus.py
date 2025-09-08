@@ -7,8 +7,8 @@ import time
 from typing import Iterable, List
 
 from app.core.events import Message
-from app.core.logging import get_logger, bind_correlation_id
-from app.core.registry import Registry, Handler
+from app.core.logging import bind_correlation_id, get_logger
+from app.core.registry import Handler, Registry
 
 
 class EventBus:
@@ -48,7 +48,9 @@ class EventBus:
                         "Handler processed",
                         extra={
                             "event_type": message.type,
-                            "handler": getattr(handler, "__qualname__", repr(handler)),
+                            "handler": getattr(
+                                handler, "__qualname__", repr(handler)
+                            ),
                             "duration_ms": round(duration * 1000, 2),
                         },
                     )

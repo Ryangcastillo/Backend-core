@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import functools
 import time
-import asyncio
 from typing import Any, Callable, TypeVar
 
 from app.core.logging import get_logger

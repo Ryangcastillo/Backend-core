@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import os
-from typing import Iterable, Optional, Dict, Any
+from typing import Any, Dict, Iterable, Optional
 
 from app.connectors.base import BaseConnector
-from app.core.events import Message
 from app.core.bus import EventBus
+from app.core.connections import ConnectionInfo, connection_manager
+from app.core.events import Message
 from app.core.logging import get_logger
-from app.core.connections import connection_manager, ConnectionInfo
 
 
 class LanguageModelConnector(BaseConnector):
@@ -39,7 +39,10 @@ class LanguageModelConnector(BaseConnector):
             ),
         )
         if not self.api_key:
-            self._logger.warning("No API key found for language model provider", extra={"provider": provider})
+            self._logger.warning(
+                "No API key found for language model provider",
+                extra={"provider": provider},
+            )
 
     def start(self) -> None:
         return

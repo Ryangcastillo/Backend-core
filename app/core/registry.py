@@ -1,5 +1,6 @@
 from collections import defaultdict
 from typing import Awaitable, Callable, DefaultDict, Iterable, List
+
 from app.core.events import Message
 
 Handler = Callable[[Message], Awaitable[None]]
