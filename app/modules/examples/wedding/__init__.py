@@ -1,3 +1,3 @@
 """Wedding example modules package."""
 
-__all__ = ["module"]
+__all__ = []

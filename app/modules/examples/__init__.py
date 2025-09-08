@@ -1,3 +1,3 @@
 """Examples package for modules."""
 
-__all__ = ["wedding"]
+__all__ = ["wedding"] # type: ignore
