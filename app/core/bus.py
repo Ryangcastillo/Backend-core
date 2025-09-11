@@ -29,6 +29,7 @@ class EventBus:
         Returns a list of exceptions raised by handlers, if any.
         """
         handlers = self.registry.get_handlers(message.type)
+        print(f"DEBUG: Found {len(handlers)} handlers for event type '{message.type}'")
         if not handlers:
             self._logger.debug("No handlers registered for event", extra={"event_type": message.type})
             return []

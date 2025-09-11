@@ -17,6 +17,11 @@ A minimal, modular Python backend core that uses an asynchronous event bus and a
 - Settings: Environment-driven configuration for log level, debug, metrics, and timeouts.
 - Connections: Central registry for external service metadata (e.g., language models), keyed for lookup.
 
+## Policies & Rules
+- Personal rules: see `docs/PROJECT_RULES.md` (org-wide standards and workflows).
+- Agent rules/prompt: see `app/agent_rules.md` (what the Agent Task Manager returns via `agent.describe_rules`).
+ - Backend quick reference: see `docs/BACKEND_RULES.md`.
+
 ## Project Structure
 - `app/main.py` — Entrypoint that loads settings/logging, discovers modules, runs a small sample workflow.
 - `app/core/` — Core primitives (bus, events, loader, logging, settings, registry, connections, performance util).

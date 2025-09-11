@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import sys
 
 from app.core import (
@@ -12,6 +13,22 @@ from app.core import (
     get_logger,
     setup_logging,
 )
+from app.core.models import init_database
+
+
+async def run_sample_workflow(bus: EventBus) -> None:
+    logger = get_logger(__name__)
+    handlers = bus.registry.get_handlers("guest.created")
+    if not handlers:
+        logger.warning("No guest.created handlers registered; sample workflow will not run")
+        return
+    sample_message = Message(
+        type="guest.created",
+        channel=Channel.API,
+        payload={"guest_id": "guest-123", "first_name": "Alice", "last_name": "Smith"},
+        correlation_id="demo-cor-1",
+    )
+    await bus.publish(sample_message)
 
 
 async def run_sample_workflow(bus: EventBus) -> None:
@@ -65,6 +82,12 @@ async def main() -> None:
     setup_logging(level=settings.log_level)
     logger = get_logger(__name__)
     logger.info("Starting modular backend", extra={"env": settings.env})
+
+    # Initialize database
+    database_url = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./backend.db")
+    db_manager = init_database(database_url)
+    await db_manager.init_db()
+    logger.info("Database initialized", extra={"url": database_url})
 
     bus = EventBus(instrumentation=settings.metrics_enabled)
 
