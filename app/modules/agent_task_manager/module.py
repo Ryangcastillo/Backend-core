@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-from typing import Iterable
+from typing import Dict, Iterable
 
 from app.core.bus import EventBus
 from app.core.events import Message
@@ -23,7 +23,10 @@ class AgentTaskManager(BaseModule):
         super().__init__(bus)
         self._logger = get_logger(self.__class__.__name__)
         # small allow-list for actions an agent may perform without interactive approval
-        self._allow_list = {"noop", "log"}
+        # extended with a safe LLM orchestration path (event-driven, no direct network calls here)
+        self._allow_list = {"noop", "log", "llm_generate"}
+        # pending map: correlation_id -> task_id for llm orchestration
+        self._pending: Dict[str, str] = {}
         # load rules summary from repo if present
         try:
             rules_path = os.path.join(
@@ -39,7 +42,7 @@ class AgentTaskManager(BaseModule):
             self._rules_summary = "(error loading rules)"
 
     def handles(self) -> Iterable[str]:
-        return ("agent.describe_rules", "agent.execute_task")
+        return ("agent.describe_rules", "agent.execute_task", "llm.result", "llm.error")
 
     async def handle(self, message: Message) -> None:
         t = message.type
@@ -47,6 +50,8 @@ class AgentTaskManager(BaseModule):
             await self._handle_describe_rules(message)
         elif t == "agent.execute_task":
             await self._handle_execute_task(message)
+        elif t in ("llm.result", "llm.error"):
+            await self._handle_llm_feedback(message)
         else:
             self._logger.debug("Unhandled agent message", extra={"type": t})
 
@@ -79,6 +84,24 @@ class AgentTaskManager(BaseModule):
                 msg = task.get("message", "")
                 self._logger.info("Agent requested log", extra={"message": msg})
                 result.update({"status": "ok", "output": msg})
+            elif action == "llm_generate":
+                prompt = task.get("prompt")
+                params = task.get("params", {})
+                if not prompt:
+                    result.update({"status": "rejected", "reason": "missing prompt"})
+                else:
+                    # issue llm.generate event and mark task as pending
+                    corr = message.correlation_id or message.id
+                    self._pending[corr] = task_id
+                    await self.bus.publish(
+                        Message(
+                            type="llm.generate",
+                            channel=message.channel,
+                            payload={"prompt": prompt, "params": params},
+                            correlation_id=corr,
+                        )
+                    )
+                    result.update({"status": "pending"})
             else:
                 result.update({"status": "unknown_action"})
 
@@ -89,3 +112,23 @@ class AgentTaskManager(BaseModule):
             correlation_id=message.correlation_id or message.id,
         )
         await self.bus.publish(resp)
+
+    async def _handle_llm_feedback(self, message: Message) -> None:
+        corr = message.correlation_id or message.id
+        task_id = self._pending.pop(corr, None)
+        if not task_id:
+            # no waiting task; ignore but log
+            self._logger.debug("LLM feedback with no pending task", extra={"correlation_id": corr})
+            return
+        if message.type == "llm.result":
+            payload = {"task_id": task_id, "status": "ok", "output": message.payload.get("output")}
+        else:
+            payload = {"task_id": task_id, "status": "error", "reason": message.payload.get("reason", "unknown")}
+        await self.bus.publish(
+            Message(
+                type="agent.task_result",
+                channel=message.channel,
+                payload=payload,
+                correlation_id=corr,
+            )
+        )
